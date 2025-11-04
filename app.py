@@ -100,12 +100,12 @@ def add_album():
     return render_template('add_album.html', bands=bands)
 
 @app.route('/bands/view')
-def view_by_band():
+def display_by_band():
     bands = Bands.query.all()
     return render_template('display_by_band.html', bands=bands)
 
 @app.route('/bands/view/<int:id>')
-def view_band(id):
+def display_band(id):
     # Shows real database relationship querying
     band = Bands.query.get_or_404(id)
     return render_template('display_by_band.html', bands=[band])

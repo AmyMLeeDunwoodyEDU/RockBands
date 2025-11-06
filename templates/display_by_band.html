@@ -26,17 +26,11 @@
                     <li><em>No members assigned yet</em></li>
             {% endfor %}
         </ul>
-        <h4>Albums</h4>
+            <h4>Albums</h4>
         <ul>
-            {% for album in band.albums %}
-            <li>
-                {{ album.AlbumTitle }} ({{ album.ReleaseYear }})
-                <a href="{{ url_for('edit_album', id=album.AlbumID) }}">Edit</a> |
-                <a href="{{ url_for('delete_album', id=album.AlbumID) }}">Delete</a>
-            </li>
-                {% else %}
-                    <li><em>No albums</em></li>
-            {% endfor %}
+                {% for album in band.album %}
+                    <li>{{ album.AlbumTitle }} ({{ album.ReleaseYear }})</li>
+                {% endfor %}
         </ul>
         </section>
         <hr>

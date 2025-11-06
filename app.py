@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, redirect, url_for
+from flask import Flask, flash, render_template, request, redirect, url_for
 from flask_sqlalchemy import SQLAlchemy
 from dotenv import load_dotenv
 import os
@@ -8,7 +8,7 @@ load_dotenv()  # Reads from .env file
 app = Flask(__name__)
 
 # Using SQLite for student simplicity
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///rockbands.db'
+app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///brandNew.db'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 
 db = SQLAlchemy(app)
@@ -19,12 +19,13 @@ db = SQLAlchemy(app)
 
 class Bands(db.Model):
     BandID = db.Column(db.Integer, primary_key=True)
+    AlbumID = db.Column(db.Integer, db.ForeignKey('albums.AlbumID'), nullable=False)
     BandName = db.Column(db.String(80), nullable=False)
     FormedYear = db.Column(db.Integer)
     HomeLocation = db.Column(db.String(80))
     # Relationship: One band has many members + albums
     memberships = db.relationship('Memberships', backref='band', lazy=True)
-    albums = db.relationship('Albums', backref='band', lazy=True)
+    albums = db.relationship('Albums', backref='band', foreign_keys=('albums.AlbumID'), lazy=True)
 
 class Members(db.Model):
     MemberID = db.Column(db.Integer, primary_key=True)
@@ -35,6 +36,7 @@ class Members(db.Model):
 class Albums(db.Model):
     AlbumID = db.Column(db.Integer, primary_key=True)
     BandID = db.Column(db.Integer, db.ForeignKey('bands.BandID'), nullable=False)
+    bands = db.relationship('Bands', backref='album', foreign_keys=('bands.BandID'), lazy=True)
     AlbumTitle = db.Column(db.String(80), nullable=False)
     ReleaseYear = db.Column(db.Integer)
 
@@ -60,12 +62,26 @@ def add_band():
         new_band = Bands(
             BandName=request.form['bandname'],
             FormedYear=request.form['formedyear'],
-            HomeLocation=request.form['homelocation']
+            HomeLocation=request.form['homelocation'],
+            AlbumID=request.form.get('albumid')
         )
         db.session.add(new_band)
         db.session.commit()
         return redirect(url_for('index'))
     return render_template('add_band.html')
+
+@app.route('/members/add', methods=['GET', 'POST'])
+def add_member():
+    bands = Bands.query.all()  # Students see querying with relationships
+    if request.method == 'POST':
+        new_member = Members(
+            MemberName=request.form['membername'],
+            MainPosition=request.form['mainposition'],
+        )
+        db.session.add(new_member)
+        db.session.commit()
+        return redirect(url_for('index'))
+    return render_template('add_member.html', bands=bands)
 
 @app.route('/memberships/add', methods=['GET', 'POST'])
 def add_membership():
@@ -82,7 +98,7 @@ def add_membership():
         db.session.add(membership)
         db.session.commit()
         flash('Membership assigned', 'success')
-        return redirect(url_for('view_by_band'))
+        return redirect(url_for('display_by_band'))
     return render_template('add_membership.html', bands=bands, members=members)
 
 @app.route('/albums/add', methods=['GET', 'POST'])
@@ -92,7 +108,8 @@ def add_album():
         new_album = Albums(
             AlbumTitle=request.form['albumtitle'],
             ReleaseYear=request.form['releaseyear'],
-            BandID=request.form['bandid']
+            BandID=request.form.get('bandid'),
+            AlbumID=request.form.get('albumid')
         )
         db.session.add(new_album)
         db.session.commit()
@@ -123,7 +140,7 @@ def edit_membership(id):
         membership.EndYear = request.form.get('endyear') or None
         db.session.commit()
         flash('Membership updated', 'success')
-        return redirect(url_for('view_by_band'))
+        return redirect(url_for('display_by_band'))
     return render_template('edit_membership.html', membership=membership, bands=bands, members=members)
 
 @app.route('/memberships/delete/<int:id>')
@@ -132,7 +149,7 @@ def delete_membership(id):
     db.session.delete(membership)
     db.session.commit()
     flash('Membership removed', 'success')
-    return redirect(url_for('view_by_band'))
+    return redirect(url_for('display_by_band'))
 
 # Create DB if not exists
 with app.app_context():

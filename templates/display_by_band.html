@@ -28,9 +28,22 @@
         </ul>
             <h4>Albums</h4>
         <ul>
-                {% for album in band.album %}
-                    <li>{{ album.AlbumTitle }} ({{ album.ReleaseYear }})</li>
-                {% endfor %}
+            {% for a in band.albumships %}
+                <li>{{ a.album.AlbumTitle }} ({{ a.album.ReleaseYear }})</li>
+                <ul>
+                    <li>Collaborated with:</li>
+                    <ul>
+                        {% if a.member.MemberName and a.member.MainPosition %}
+                            <li>({{a.member.MemberName}}, {{a.member.MainPosition}})</li>
+                        {% endif %}
+                        {% if a.NewBandName %}
+                            <li>({{a.NewBandName}})</li>
+                        {% else %}
+                            <li>There was no collaboration for this piece.</li>
+                        {% endif %}
+                    </ul>
+                </ul>
+            {% endfor %}
         </ul>
         </section>
         <hr>

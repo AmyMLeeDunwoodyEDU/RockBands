@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h2>Assign Album to Band (Albumship)</h2>
+<form method="post" id="albumshipForm">
+    <label>Album:</label>
+        <select name="albumid">
+            <option value="">-- select album --</option>
+            {% for album in albums %}
+                <option value="{{ album.AlbumID }}">{{ album.AlbumTitle }}</option>
+            {% endfor %}
+        </select><br>
+    <label>Original Band:</label>
+        <select name="bandid">
+            <option value="">-- select band --</option>
+            {% for band in bands %}
+                <option value="{{ band.BandID }}">{{ band.BandName }}</option>
+            {% endfor %}
+        </select><br>
+    <label>Collaborator Band:</label>
+        <select name="newbandname">
+            <option value="">-- select band --</option>
+            {% for band in bands %}
+                <option value="{{ band.BandName }}">{{ band.BandName }}</option>
+            {% endfor %}
+        </select><br>
+    <label>Optionally, if there was any collaboration, choose a member:</label>
+        <select name="memberid">
+            <option value="">-- select member --</option>
+            {% for member in members %}
+                <option value="{{ member.MemberID }}">{{ member.MemberName }}</option>
+            {% endfor %}
+        </select><br>
+    <button type="submit">Save Albumship</button>
+</form>
+{% endblock %}

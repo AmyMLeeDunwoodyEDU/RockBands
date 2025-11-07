@@ -19,26 +19,32 @@ db = SQLAlchemy(app)
 
 class Bands(db.Model):
     BandID = db.Column(db.Integer, primary_key=True)
-    AlbumID = db.Column(db.Integer, db.ForeignKey('albums.AlbumID'), nullable=False)
     BandName = db.Column(db.String(80), nullable=False)
     FormedYear = db.Column(db.Integer)
     HomeLocation = db.Column(db.String(80))
     # Relationship: One band has many members + albums
     memberships = db.relationship('Memberships', backref='band', lazy=True)
-    albums = db.relationship('Albums', backref='band', foreign_keys=('albums.AlbumID'), lazy=True)
+    albumships = db.relationship('Albumship', backref='band', lazy=True)
 
 class Members(db.Model):
     MemberID = db.Column(db.Integer, primary_key=True)
     memberships = db.relationship('Memberships', backref = 'member', lazy=True)
     MemberName = db.Column(db.String(80), nullable=False)
     MainPosition = db.Column(db.String(80))
+    albumships = db.relationship('Albumship', backref='member', lazy=True)
 
 class Albums(db.Model):
     AlbumID = db.Column(db.Integer, primary_key=True)
-    BandID = db.Column(db.Integer, db.ForeignKey('bands.BandID'), nullable=False)
-    bands = db.relationship('Bands', backref='album', foreign_keys=('bands.BandID'), lazy=True)
     AlbumTitle = db.Column(db.String(80), nullable=False)
     ReleaseYear = db.Column(db.Integer)
+    albumships = db.relationship('Albumship', backref='album', lazy=True)
+
+class Albumship(db.Model):
+    AlbumshipID = db.Column(db.Integer, primary_key = True)
+    AlbumID = db.Column(db.Integer, db.ForeignKey('albums.AlbumID'), nullable=False)
+    BandID = db.Column(db.Integer, db.ForeignKey('bands.BandID'), nullable=False)
+    MemberID = db.Column(db.Integer, db.ForeignKey('members.MemberID'), nullable = False)
+    NewBandName = db.Column(db.String(80))
 
 class Memberships(db.Model):
     MembershipID = db.Column(db.Integer, primary_key = True)
@@ -63,7 +69,6 @@ def add_band():
             BandName=request.form['bandname'],
             FormedYear=request.form['formedyear'],
             HomeLocation=request.form['homelocation'],
-            AlbumID=request.form.get('albumid')
         )
         db.session.add(new_band)
         db.session.commit()
@@ -82,6 +87,23 @@ def add_member():
         db.session.commit()
         return redirect(url_for('index'))
     return render_template('add_member.html', bands=bands)
+
+@app.route('/albumship/add', methods=['GET', 'POST'])
+def add_albumship():
+    bands = Bands.query.all()  # Students see querying with relationships
+    members = Members.query.all()
+    albums = Albums.query.all()
+    if request.method == 'POST':
+        albumship = Albumship(
+            BandID=request.form.get('bandid'),
+            MemberID=request.form.get('memberid'),
+            AlbumID=request.form.get('albumid'),
+            NewBandName=request.form.get('newbandname')
+        )
+        db.session.add(albumship)
+        db.session.commit()
+        return redirect(url_for('display_by_band'))
+    return render_template('add_albumship.html', bands=bands, members=members, albums=albums)
 
 @app.route('/memberships/add', methods=['GET', 'POST'])
 def add_membership():
@@ -108,8 +130,6 @@ def add_album():
         new_album = Albums(
             AlbumTitle=request.form['albumtitle'],
             ReleaseYear=request.form['releaseyear'],
-            BandID=request.form.get('bandid'),
-            AlbumID=request.form.get('albumid')
         )
         db.session.add(new_album)
         db.session.commit()
